@@ -108,6 +108,7 @@ public:
             std::memset(ctl_, 0, sizeof(ControlBlock));
         }
         ctl_->version = kProtocolVersion;
+        strncpy_s(ctl_->dll_version, kVersion, _TRUNCATE);
         ctl_->slot_count = kSlotCount;
         ctl_->max_readers = kMaxReaders;
         ctl_->qpc_frequency = uint64_t(freq.QuadPart);

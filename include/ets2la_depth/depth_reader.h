@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <memory>
@@ -103,6 +104,13 @@ struct DepthStats {
     uint32_t writer_pid = 0;
 };
 
+struct VersionInfo {
+    std::string dll_version = "unknown";
+    uint32_t dll_protocol = 0;
+    std::string client_version = kVersion;
+    uint32_t client_protocol = kProtocolVersion;
+};
+
 class DepthReader {
 public:
     explicit DepthReader(ReaderOptions options = {}) : options_(options) {
@@ -119,6 +127,11 @@ public:
     }
     const std::string& last_error() const {
         return lastError_;
+    }
+
+    // Version and protocol of the DLL this client last found, and of this client.
+    VersionInfo version_info() const {
+        return versionInfo_;
     }
 
     // Blocks until a frame newer than the previous one returned by this reader
@@ -234,7 +247,22 @@ public:
             disconnect();
             return fail("depth DLL not ready");
         }
+        versionInfo_.dll_protocol = ctl_->version;
+        if (ctl_->dll_version[0] != '\0') {
+            versionInfo_.dll_version.assign(ctl_->dll_version, strnlen(ctl_->dll_version, sizeof(ctl_->dll_version)));
+        }
         if (ctl_->version != kProtocolVersion) {
+            static std::atomic<bool> reported{false};
+            if (!reported.exchange(true)) {
+                std::fprintf(
+                    stderr,
+                    "[ets2la_depth] protocol mismatch: DLL v%s uses protocol %u, this client v%s uses protocol %u\n",
+                    versionInfo_.dll_version.c_str(),
+                    unsigned(versionInfo_.dll_protocol),
+                    versionInfo_.client_version.c_str(),
+                    unsigned(versionInfo_.client_protocol)
+                );
+            }
             disconnect();
             return fail("depth DLL protocol version mismatch");
         }
@@ -489,6 +517,7 @@ private:
 
     ReaderOptions options_;
     std::string lastError_;
+    VersionInfo versionInfo_;
     HANDLE ctlMap_ = nullptr;
     ControlBlock* ctl_ = nullptr;
     HANDLE events_[2] = {nullptr, nullptr};
