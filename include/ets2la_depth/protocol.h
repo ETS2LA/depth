@@ -13,7 +13,7 @@ constexpr uint32_t kDataMagic = 0x44445445;     // "ETDD"
 
 // Bump whenever ControlBlock/DataHeader layout or semantics change in any way.
 constexpr uint32_t kProtocolVersion = 1;
-constexpr const char* kVersion = "1.0.2";
+constexpr const char* kVersion = "1.0.3";
 
 constexpr uint32_t kSlotCount = 6;              // frames kept in the ring
 constexpr uint32_t kMaxReaders = 32;            // heartbeat table size
